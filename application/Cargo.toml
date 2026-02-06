@@ -1,0 +1,12 @@
+[package]
+name = "application"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+domain = { path = "../domain" }
+shaku = { version = "0.6", features = ["thread_safe"] }
+serde = { version = "1.0", features = ["derive"] }
+async-trait = "0.1"
+uuid = { version = "1.0", features = ["v4", "serde"] }
+anyhow = "1.0"
