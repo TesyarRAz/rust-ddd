@@ -1,13 +1,27 @@
 use crate::module::AppModule;
 use application::menu::dto::{CreateMenuDto, UpdateMenuDto};
 use application::menu::service::MenuService;
-use axum::{Json, extract::Path, http::StatusCode, response::IntoResponse};
+use axum::{Json, extract::Path, extract::Query, http::StatusCode, response::IntoResponse};
+use domain::common::pagination::{CursorRequest, PaginationRequest};
 use shaku_axum::Inject;
 use uuid::Uuid;
 
-pub async fn get_all_menus(menu_service: Inject<AppModule, dyn MenuService>) -> impl IntoResponse {
-    match menu_service.get_all_menus().await {
-        Ok(menus) => (StatusCode::OK, Json(menus)).into_response(),
+pub async fn get_all_menus(
+    menu_service: Inject<AppModule, dyn MenuService>,
+    Query(req): Query<PaginationRequest>,
+) -> impl IntoResponse {
+    match menu_service.get_all_menus_paginated(req).await {
+        Ok(res) => (StatusCode::OK, Json(res)).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+pub async fn get_all_menus_cursor(
+    menu_service: Inject<AppModule, dyn MenuService>,
+    Query(req): Query<CursorRequest>,
+) -> impl IntoResponse {
+    match menu_service.get_all_menus_cursor(req).await {
+        Ok(res) => (StatusCode::OK, Json(res)).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }

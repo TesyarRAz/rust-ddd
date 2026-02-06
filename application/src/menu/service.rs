@@ -1,5 +1,8 @@
 use crate::menu::dto::{CreateMenuDto, MenuResponseDto, UpdateMenuDto};
 use async_trait::async_trait;
+use domain::common::pagination::{
+    CursorRequest, CursorResponse, PaginationRequest, PaginationResponse,
+};
 use domain::menu::entity::Menu;
 use domain::menu::repository::MenuRepository;
 use shaku::{Component, Interface};
@@ -9,6 +12,14 @@ use uuid::Uuid;
 #[async_trait]
 pub trait MenuService: Interface {
     async fn get_all_menus(&self) -> anyhow::Result<Vec<MenuResponseDto>>;
+    async fn get_all_menus_paginated(
+        &self,
+        req: PaginationRequest,
+    ) -> anyhow::Result<PaginationResponse<MenuResponseDto>>;
+    async fn get_all_menus_cursor(
+        &self,
+        req: CursorRequest,
+    ) -> anyhow::Result<CursorResponse<MenuResponseDto>>;
     async fn get_menu_by_id(&self, id: Uuid) -> anyhow::Result<Option<MenuResponseDto>>;
     async fn create_menu(&self, dto: CreateMenuDto) -> anyhow::Result<MenuResponseDto>;
     async fn update_menu(&self, id: Uuid, dto: UpdateMenuDto) -> anyhow::Result<MenuResponseDto>;
@@ -35,6 +46,47 @@ impl MenuService for MenuServiceImpl {
                 price: m.price,
             })
             .collect())
+    }
+
+    async fn get_all_menus_paginated(
+        &self,
+        req: PaginationRequest,
+    ) -> anyhow::Result<PaginationResponse<MenuResponseDto>> {
+        let result = self.menu_repository.find_all_paginated(None, req).await?;
+        Ok(PaginationResponse {
+            value: result
+                .value
+                .into_iter()
+                .map(|m| MenuResponseDto {
+                    id: m.id,
+                    name: m.name,
+                    description: m.description,
+                    price: m.price,
+                })
+                .collect(),
+            page: result.page,
+            total_pages: result.total_pages,
+        })
+    }
+
+    async fn get_all_menus_cursor(
+        &self,
+        req: CursorRequest,
+    ) -> anyhow::Result<CursorResponse<MenuResponseDto>> {
+        let result = self.menu_repository.find_all_cursor(None, req).await?;
+        Ok(CursorResponse {
+            value: result
+                .value
+                .into_iter()
+                .map(|m| MenuResponseDto {
+                    id: m.id,
+                    name: m.name,
+                    description: m.description,
+                    price: m.price,
+                })
+                .collect(),
+            next_cursor: result.next_cursor,
+        })
     }
 
     async fn get_menu_by_id(&self, id: Uuid) -> anyhow::Result<Option<MenuResponseDto>> {
