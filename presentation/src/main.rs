@@ -1,21 +1,17 @@
-use axum::{
-    routing::{get, post, put, delete},
-    Router,
-};
-use infrastructure::datastore::postgres::menu_repo::{PgPool, PostgresMenuRepository};
-use diesel::r2d2::ConnectionManager;
 use diesel::PgConnection;
-use presentation::module::AppModule;
-use presentation::api::menu_handler;
-use std::sync::Arc;
+use diesel::r2d2::ConnectionManager;
 use dotenvy::dotenv;
+use infrastructure::datastore::postgres::common::PgPool;
+use infrastructure::datastore::postgres::menu_repo::PostgresMenuRepository;
+use presentation::create_app;
+use presentation::module::AppModule;
 use std::env;
-use tower_http::trace::TraceLayer;
+use std::sync::Arc;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     dotenv().ok();
-    
+
     let database_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set");
     let manager = ConnectionManager::<PgConnection>::new(database_url);
     let pool = Arc::new(PgPool::builder().build(manager)?);
@@ -27,19 +23,21 @@ async fn main() -> anyhow::Result<()> {
                     pool: pool.clone(),
                 },
             )
+            .with_component_parameters::<infrastructure::datastore::postgres::transaction::PostgresTransactionManager>(
+                infrastructure::datastore::postgres::transaction::PostgresTransactionManagerParameters {
+                    pool: pool.clone(),
+                },
+            )
             .build(),
     );
 
-    let app = Router::new()
-        .route("/menus", get(menu_handler::get_all_menus).post(menu_handler::create_menu))
-        .route("/menus/:id", get(menu_handler::get_menu_by_id).put(menu_handler::update_menu).delete(menu_handler::delete_menu))
-        .layer(TraceLayer::new_for_http())
-        .with_state(module);
+    let app = create_app(module);
 
     let addr = "0.0.0.0:3000";
-    let listener = tokio::net::TcpListener::bind(addr).await?;
     println!("Listening on {}", addr);
-    axum::serve(listener, app).await?;
+    axum::Server::bind(&addr.parse().unwrap())
+        .serve(app.into_make_service())
+        .await?;
 
     Ok(())
 }

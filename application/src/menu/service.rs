@@ -25,7 +25,7 @@ pub struct MenuServiceImpl {
 #[async_trait]
 impl MenuService for MenuServiceImpl {
     async fn get_all_menus(&self) -> anyhow::Result<Vec<MenuResponseDto>> {
-        let menus = self.menu_repository.find_all().await?;
+        let menus = self.menu_repository.find_all(None).await?;
         Ok(menus
             .into_iter()
             .map(|m| MenuResponseDto {
@@ -38,7 +38,7 @@ impl MenuService for MenuServiceImpl {
     }
 
     async fn get_menu_by_id(&self, id: Uuid) -> anyhow::Result<Option<MenuResponseDto>> {
-        let menu = self.menu_repository.find_by_id(id).await?;
+        let menu = self.menu_repository.find_by_id(None, id).await?;
         Ok(menu.map(|m| MenuResponseDto {
             id: m.id,
             name: m.name,
@@ -54,7 +54,7 @@ impl MenuService for MenuServiceImpl {
             description: dto.description,
             price: dto.price,
         };
-        let created = self.menu_repository.create(menu).await?;
+        let created = self.menu_repository.create(None, menu).await?;
         Ok(MenuResponseDto {
             id: created.id,
             name: created.name,
@@ -70,7 +70,7 @@ impl MenuService for MenuServiceImpl {
             description: dto.description,
             price: dto.price,
         };
-        let updated = self.menu_repository.update(menu).await?;
+        let updated = self.menu_repository.update(None, menu).await?;
         Ok(MenuResponseDto {
             id: updated.id,
             name: updated.name,
@@ -80,6 +80,6 @@ impl MenuService for MenuServiceImpl {
     }
 
     async fn delete_menu(&self, id: Uuid) -> anyhow::Result<()> {
-        self.menu_repository.delete(id).await
+        self.menu_repository.delete(None, id).await
     }
 }

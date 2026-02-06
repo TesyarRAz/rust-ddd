@@ -1,11 +1,11 @@
-use application::menu::service::{MenuService, MenuServiceImpl};
-use infrastructure::datastore::postgres::menu_repo::{PgPool, PostgresMenuRepository};
+use application::menu::service::MenuServiceImpl;
+use infrastructure::datastore::postgres::menu_repo::PostgresMenuRepository;
+use infrastructure::datastore::postgres::transaction::PostgresTransactionManager;
 use shaku::module;
-use std::sync::Arc;
 
 module! {
     pub AppModule {
-        components = [MenuServiceImpl, PostgresMenuRepository],
+        components = [MenuServiceImpl, PostgresMenuRepository, PostgresTransactionManager],
         providers = []
     }
 }
